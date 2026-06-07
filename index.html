@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Identity Gate — Premium Auth Portal</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-auth: #6366f1;
+      --border-color: #e2e8f0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: var(--text-main);
+    }
+
+    .auth-card {
+      background: var(--card-bg);
+      padding: 45px 40px;
+      border-radius: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 360px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .auth-card h2 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .auth-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0 0 30px 0;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      box-sizing: border-box;
+      outline: none;
+      background-color: #f8fafc;
+      transition: all 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent-auth);
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background-color: #0f172a;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      background-color: var(--accent-auth);
+      transform: translateY(-1px);
+    }
+
+    .toggle-link {
+      margin-top: 24px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .toggle-link span {
+      color: var(--accent-auth);
+      font-weight: 600;
+    }
+
+    .hidden { display: none; }
+
+    /* Dashboard Premium Design */
+    .dashboard-panel {
+      background: var(--card-bg);
+      padding: 50px;
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 420px;
+    }
+
+    .dashboard-panel h2 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .token-badge {
+      display: inline-block;
+      background: #eef2ff;
+      color: var(--accent-auth);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 12px;
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-card" id="authCard">
+    <h2 id="formTitle">Gateway Access</h2>
+    <p id="formDesc">Verify your credentials to initialize session.</p>
+    
+    <input type="text" id="username" class="hidden" placeholder="Unique Username">
+    <input type="email" id="email" placeholder="Corporate Email">
+    <input type="password" id="password" placeholder="Account Password">
+    
+    <button id="submitBtn" onclick="handleAuth()">Authenticate</button>
+    
+    <div class="toggle-link" id="toggleText" onclick="toggleForm()">
+      New operator? <span>Request access here</span>
+    </div>
+  </div>
+
+  <div class="dashboard-panel hidden" id="dashboardCard">
+    <h2>Welcome Back, <span id="displayUser" style="color: var(--accent-auth);"></span></h2>
+    <div class="token-badge">✓ Secure JWT Session Active</div>
+    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 30px; line-height: 1.6;">
+      Your connection is securely encrypted. You can now request audited profile data payloads from the server.
+    </p>
+    <button onclick="viewProfile()" style="background-color: #1e293b; margin-bottom: 12px;">Query Token Metadata</button>
+    <button onclick="logout()" style="background-color: #fff1f2; color: #df1c1c; border: 1px solid #ffe4e6;">Terminate Session</button>
+  </div>
+
+<script>
+  const API_URL = 'http://localhost:5000';
+  let isLoginMode = true;
+
+  function toggleForm() {
+    isLoginMode = !isLoginMode;
+    document.getElementById('username').classList.toggle('hidden', isLoginMode);
+    document.getElementById('formTitle').innerText = isLoginMode ? 'Gateway Access' : 'Create Identity';
+    document.getElementById('formDesc').innerText = isLoginMode ? 'Verify your credentials to initialize session.' : 'Register to allocate secure system space.';
+    document.getElementById('submitBtn').innerText = isLoginMode ? 'Authenticate' : 'Register Operator';
+    document.getElementById('toggleText').innerHTML = isLoginMode ? 
+      `New operator? <span>Request access here</span>` : 
+      `Existing account? <span>Login here</span>`;
+  }
+
+  async function handleAuth() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const username = document.getElementById('username').value;
+
+    if (!email || !password || (!isLoginMode && !username)) return alert('All access fields required.');
+
+    const endpoint = isLoginMode ? '/login' : '/register';
+    const bodyData = isLoginMode ? { email, password } : { username, email, password };
+
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyData)
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      if (isLoginMode) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('username', data.username);
+        showDashboard(data.username);
+      } else {
+        alert('Registration approved. Proceeding to login.');
+        toggleForm();
+      }
+    } else {
+      alert(data.message || 'Authentication rejected.');
+    }
+  }
+
+  function showDashboard(username) {
+    document.getElementById('authCard').classList.add('hidden');
+    document.getElementById('dashboardCard').classList.remove('hidden');
+    document.getElementById('displayUser').innerText = username;
+  }
+
+  async function viewProfile() {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_URL}/profile`, {
+      method: 'GET',
+      headers: { 'Authorization': token }
+    });
+
+    const data = await response.json();
+    if(response.ok) {
+      alert(`Signature Match!\n-------------------\nInternal ID: ${data.user.id}\nUsername: ${data.user.username}`);
+    } else {
+      alert(data.message);
+    }
+  }
+
+  function logout() {
+    localStorage.clear();
+    location.reload();
+  }
+
+  window.onload = function() {
+    const savedUser = localStorage.getItem('username');
+    if(savedUser) showDashboard(savedUser);
+  }
+</script>
+</body>
+</html>
